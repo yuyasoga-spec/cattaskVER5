@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title id="page-title">ZenTask Pet Manager v88</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Kiwi+Maru:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root { --primary-color: #d81b60; --bg-overlay: rgba(255, 255, 255, 0.96); --text-main: #2c3e50; --log-bg: #1e293b; --ai-panel-bg: rgba(242, 246, 250, 0.95); }
+        body.cat-mode { --primary-color: #d81b60; cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><text x='0' y='22' style='font-size:22px; filter: drop-shadow(1px 1px 1px rgba(0,0,0,0.5));'>🐾</text></svg>") 5 5, auto; }
+        body.dog-mode { --primary-color: #fbc02d; --ai-panel-bg: rgba(254, 249, 195, 0.95); cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><text x='0' y='22' style='font-size:22px; filter: drop-shadow(1px 1px 1px rgba(0,0,0,0.5));'>🍖</text></svg>") 5 5, auto; }
+        body.hyrax-mode { --primary-color: #5d4037; --ai-panel-bg: rgba(239, 235, 233, 0.95); cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><text x='0' y='22' style='font-size:22px; filter: drop-shadow(1px 1px 1px rgba(0,0,0,0.5));'>🌿</text></svg>") 5 5, auto; }
+        body { font-family: 'Noto Sans JP', sans-serif; margin: 0; padding: 0; color: var(--text-main); overflow: hidden; height: 100vh; display: flex; justify-content: center; align-items: center; transition: 0.5s; background: #f0f2f5; }
+        .bg-layer { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-size: cover; background-position: center; z-index: -1; animation: breathe 20s infinite ease-in-out; transition: background 0.5s; }
+        @keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+        #main-layout { display: flex; width: 98vw; height: 96vh; gap: 15px; z-index: 1; }
+        #left-container { flex: 0.85; display: flex; flex-direction: column; gap: 10px; height: 100%; min-width: 300px; }
+        .site-header { display: flex; flex-direction: column; gap: 5px; background: rgba(255,255,255,0.8); padding: 8px; border-radius: 15px; backdrop-filter: blur(5px); }
+        .switch-container { background: #eee; padding: 3px; border-radius: 20px; display: flex; gap: 3px; width: fit-content; }
+        .switch-btn { border: none; padding: 4px 12px; border-radius: 15px; cursor: pointer; font-size: 10px; font-weight: bold; color: #777; background: transparent; transition: 0.3s; }
+        .switch-btn.active { background: var(--primary-color); color: white; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+        #ai-panel { flex: 0.35; background: var(--ai-panel-bg); border-radius: 24px; padding: 12px; display: flex; flex-direction: column; }
+        textarea#ai-input { flex: 1; border: 1px solid #ddd; border-radius: 10px; padding: 8px; font-size: 11px; resize: none; outline: none; }
+        #trivia-panel { position: relative; flex: 2.2; background: white; border-radius: 24px; padding: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); display: flex; flex-direction: column; overflow: hidden; }
+        #pet-photo-container { width: 100%; max-width: 240px; aspect-ratio: 1/1; margin: 0 auto; flex-shrink: 0; border-radius: 4px; overflow: hidden; border: 3px solid #f1f3f5; }
+        #pet-photo { width: 100%; height: 100%; object-fit: cover; transition: opacity 0.5s; }
+        .trivia-center-area { flex: 0.6; display: flex; flex-direction: column; padding: 10px 0; }
+        #trivia-text { font-family: 'Kiwi Maru', serif; font-size: 11px; line-height: 1.5; background: #fff8f0; padding: 12px; border-radius: 15px; border: 2px solid #ffe0b2; position: relative; flex: 1; overflow-y: auto; }
+        .memo-expanded-area { flex: 0.8; display: flex; flex-direction: row; gap: 10px; padding-top: 10px; border-top: 1px solid #f1f3f5; }
+        #free-memo { flex: 2; border: 1px solid #f1f3f5; border-radius: 10px; padding: 10px; font-size: 11px; outline: none; background: #fafafa; }
+        .google-launcher { flex: 1; display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); gap: 8px; align-content: center; }
+        .google-icon-link img { width: 24px; height: 24px; }
+        #task-panel { flex: 1.5; background: var(--bg-overlay); border-radius: 24px; display: flex; flex-direction: column; padding: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); height: 100%; }
+        #pet-walk-area { height: 35px; width: 100%; position: relative; border-bottom: 1px solid #eee; margin-bottom: 10px; }
+        #walking-pet { width: 30px; height: 30px; position: absolute; bottom: 3px; left: 50px; background-size: contain; background-repeat: no-repeat; transition: left 0.5s linear; cursor: pointer; }
+        .mode-tabs { display: flex; gap: 4px; margin-bottom: 10px; }
+        .mode-tab-btn { flex: 1; padding: 6px; border: none; background: #eee; cursor: pointer; border-radius: 10px; font-weight: bold; font-size: 11px; color: #777; transition: 0.3s; }
+        .mode-tab-btn.active { background: var(--primary-color); color: white; }
+        .view-content { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+        .view-content.active { display: flex; }
+        .task-split-view { flex: 1.5; display: flex; gap: 15px; min-height: 0; margin-bottom: 10px; }
+        .task-column { flex: 1; display: flex; flex-direction: column; background: rgba(255,255,255,0.4); border-radius: 15px; padding: 10px; min-width: 0; }
+        .col-title { font-size: 0.8rem; font-weight: bold; color: var(--primary-color); border-bottom: 2px solid var(--primary-color); margin-bottom: 8px; padding-bottom: 3px; }
+        ul { padding: 0; margin: 0; list-style: none; overflow-y: auto; flex: 1; }
+        .todo-item { background: white; margin-bottom: 6px; padding: 8px 10px; border-radius: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); font-size: 11px; cursor: grab; }
+        .todo-item:active { cursor: grabbing; }
+        .todo-item.active-now { background: #fff9c4; border-left: 5px solid #fbc02d; }
+        .task-input-edit { border: none; background: transparent; font-family: inherit; font-size: 11px; font-weight: bold; width: 100%; outline: none; }
+        .task-link { color: var(--primary-color); text-decoration: none; font-size: 12px; margin-left: 5px; }
+        .report-area { flex: 0.8; padding: 12px; background: var(--log-bg); color: #f8fafc; border-radius: 20px; display: flex; flex-direction: column; min-height: 120px; }
+        .log-list { flex: 1; overflow-y: auto; font-family: monospace; font-size: 11px; }
+        #calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); flex: 1; background: white; border: 1px solid #eee; }
+        .calendar-header { background: #f8fafc; text-align: center; padding: 5px; font-size: 10px; font-weight: bold; border-bottom: 1px solid #eee; }
+        .calendar-day { border-right: 1px solid #eee; border-bottom: 1px solid #eee; padding: 4px; min-height: 60px; font-size: 9px; position: relative; overflow-y: auto; }
+        .calendar-day.today { background: #fff0f5; }
+        .cal-task-dot { font-size: 7px; background: var(--primary-color); color: white; padding: 1px 2px; border-radius: 3px; margin-top: 1px; white-space: nowrap; overflow: hidden; display: block; }
+        .sched-parent-item { background: #f1f3f5; padding: 10px; border-radius: 10px; margin-bottom: 5px; cursor: pointer; font-weight: bold; font-size: 12px; display: flex; justify-content: space-between; }
+        .speech-bubble { position: absolute; background: white; border: 1px solid #ddd; border-radius: 10px; padding: 4px 8px; font-size: 10px; bottom: 40px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); white-space: nowrap; animation: fadeInOut 2s forwards; z-index: 20; }
+        @keyframes fadeInOut { 0%,100% { opacity:0; } 15%,85% { opacity:1; } }
+    </style>
+</head>
+<body class="cat-mode">
+<div class="bg-layer" id="bg-layer"></div>
+<div id="main-layout">
+    <div id="left-container">
+        <div class="site-header">
+            <div class="switch-container">
+                <button id="mode-cat" class="switch-btn active" onclick="setMode('cat')">🐱 猫</button>
+                <button id="mode-dog" class="switch-btn" onclick="setMode('dog')">🐶 犬</button>
+                <button id="mode-hyrax" class="switch-btn" onclick="setMode('hyrax')">🐾 ハイラックス</button>
+            </div>
+        </div>
+        <div id="ai-panel">
+            <textarea id="ai-input" placeholder="Geminiに相談..."></textarea>
+            <button onclick="askGemini()" style="background:var(--primary-color);color:white;border:none;border-radius:10px;padding:5px;margin-top:5px;font-size:10px;cursor:pointer;">Geminiを開く</button>
+        </div>
+        <div id="trivia-panel">
+            <div id="pet-photo-container"><img id="pet-photo" src="" alt="ペット"></div>
+            <div class="trivia-center-area">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+                    <span id="trivia-label" style="font-size:10px; font-weight:bold; color:orange;">⏰ 15秒スライドショー</span>
+                    <button onclick="updateTrivia(true)" style="cursor:pointer; border:none; background:none; font-size:12px;">🔄</button>
+                </div>
+                <div id="trivia-text">読み込み中...</div>
+            </div>
+            <div class="memo-expanded-area">
+                <textarea id="free-memo" placeholder="自由なメモ..." oninput="saveMemo()"></textarea>
+                <div class="google-launcher">
+                    <a href="https://docs.google.com/document/u/0/" target="_blank" class="google-icon-link"><img src="https://upload.wikimedia.org/wikipedia/commons/0/01/Google_Docs_logo_%282014-2020%29.svg" alt="Docs"></a>
+                    <a href="https://docs.google.com/spreadsheets/u/0/" target="_blank" class="google-icon-link"><img src="https://upload.wikimedia.org/wikipedia/commons/3/30/Google_Sheets_logo_%282014-2020%29.svg" alt="Sheets"></a>
+                    <a href="https://mail.google.com/chat/u/0/" target="_blank" class="google-icon-link"><img src="https://upload.wikimedia.org/wikipedia/commons/d/de/Google_Chat_icon_%282020%29.svg" alt="Chat"></a>
+                    <a href="https://mail.google.com/mail/u/0/" target="_blank" class="google-icon-link"><img src="https://upload.wikimedia.org/wikipedia/commons/7/7e/Gmail_icon_%282020%29.svg" alt="Gmail"></a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="task-panel">
+        <div id="pet-walk-area"><div id="walking-pet" onclick="petSpeak()"></div></div>
+        <div class="mode-tabs">
+            <button class="mode-tab-btn active" id="tab-v-task" onclick="changeView('task')">タスク & ログ</button>
+            <button class="mode-tab-btn" id="tab-v-sched" onclick="changeView('sched')">スケジュール</button>
+            <button class="mode-tab-btn" id="tab-v-cal" onclick="changeView('cal')">カレンダー</button>
+        </div>
+        
+        <div id="view-task" class="view-content active">
+            <div class="task-split-view">
+                <div class="task-column">
+                    <div class="col-title">📋 作業計画 (10:00-19:00)</div>
+                    <div style="display:flex; flex-direction:column; gap:5px; margin-bottom:8px;">
+                        <input type="text" id="todo-input" style="padding:4px; border-radius:5px; border:1px solid #ddd; font-size:10px;" placeholder="タスク名(URL可)...">
+                        <div style="display:flex; gap:5px;">
+                            <input type="time" id="todo-start" style="font-size:10px;" value="10:00">
+                            <input type="time" id="todo-end" style="font-size:10px;" value="11:00">
+                            <button onclick="addTodo()" style="background:var(--primary-color); color:white; border:none; padding:2px 10px; border-radius:5px; cursor:pointer; flex:1; font-size:10px;">追加</button>
+                        </div>
+                    </div>
+                    <ul id="plan-list" ondragover="event.preventDefault()" ondrop="handleDrop(event)"></ul>
+                </div>
+                <div class="task-column">
+                    <div class="col-title">⚡ 作業実績</div>
+                    <ul id="ongoing-list"></ul>
+                </div>
+            </div>
+            <div class="report-area">
+                <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #444; margin-bottom:5px;">
+                    <span style="font-size:10px; font-weight:bold; color:white;">📜 19:00 日報 / ログ</span>
+                    <button onclick="generateReport()" style="background:#fbbf24; border:none; font-size:9px; border-radius:4px; padding:1px 5px; cursor:pointer; font-weight:bold;">日報生成</button>
+                </div>
+                <div id="log-list" class="log-list"></div>
+            </div>
+        </div>
+
+        <div id="view-sched" class="view-content">
+            <button onclick="addSchedParent()" style="background:#43a047; color:white; border:none; padding:8px; border-radius:10px; margin-bottom:10px; cursor:pointer; font-size:11px;">+ プロジェクト追加</button>
+            <div id="sched-list" style="overflow-y:auto; flex:1;"></div>
+        </div>
+        <div id="view-cal" class="view-content"><div id="calendar-grid"></div></div>
+    </div>
+</div>
+
+<script>
+    const STORAGE_KEY = 'pet_task_master_v88';
+    let currentMode = localStorage.getItem('pet_mode') || 'cat';
+    let todos = JSON.parse(localStorage.getItem(STORAGE_KEY + '_todos')) || [];
+    let logs = JSON.parse(localStorage.getItem(STORAGE_KEY + '_logs')) || [];
+    let scheds = JSON.parse(localStorage.getItem(STORAGE_KEY + '_scheds')) || [];
+    let currentView = 'task';
+    let slideshowTimer = null;
+    let draggedIdx = null;
+
+    const TRIVIA_DB = {
+        cat: ["猫の鼻紋は人間の指紋と同じく唯一無二。","猫は一生の約70%を寝て過ごす。","猫は甘みを感じない。","猫の耳は180度回転できる。","猫の挨拶は鼻と鼻をくっつけること。","世界一長生きした猫は38歳。","猫は身長の5倍跳べる。","三毛猫のほとんどはメス。","猫は鎖骨がないので狭い場所も通れる。","猫の舌はブラシの役割。"],
+        dog: ["犬の嗅覚は人間の1億倍。","犬の知能は2〜3歳児程度。","犬は汗を足の裏からしかかかない。","世界一速い犬は時速72キロ。","犬は人間の感情を読み取れる。","ダルメシアンの子犬は真っ白。","犬はチョコレート中毒になるので厳禁。","犬は10種類以上の血型がある。","チワワは世界最小の犬種。","犬はあくびがうつる。"],
+        hyrax: ["ハイラックスは象の親戚。","岩場に住むのでイワダヌキとも呼ばれる。","足裏はゴムのように滑りにくい。","胃が3つある不思議な構造。","日光浴が大好き（体温調節のため）。","瞳孔が特殊で太陽を直視できる。","妊娠期間が8ヶ月と非常に長い。","牙は一生伸び続ける。","警戒心が強く見張りをする。","鳴き声が豊富で歌うように鳴く。"]
+    };
+
+    function setMode(mode) {
+        currentMode = mode; localStorage.setItem('pet_mode', mode);
+        document.body.className = `${mode}-mode`;
+        const sprites = { cat: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAACXBIWXMAAAsTAAALEwEAmpwYAAACTElEQVRYR8VXYVbCMAy9f68gHsEjCByCRxA9As8geAQO4RE8AsfAbmAnfHAtY9fWbXOpY5uD86MvbVpS89p7WbYm5nE87nsbI7CstT5Yax8Csh7XwJvW+gUeI+AofK21HoGvR7F/Y2yB0pYwR8BBvFpqvUuYA94/Yv8f8S95AIn6Tf5E9wBvB34OfvYv76WfR9B4l/wU4X9j7N5wA96WfO8G3Kve15vT7w4Y3bZfQzWf9f70vFvS7y4A0UuH/D8Lw4wKAt4WfS/OfvC8M+AofOn95Fm74WvB8+R6f5m95+A4uW4f6O651vOAnve5/fT94HmX4HuX8NscD0A/+XwUfC95FwD6yfe9OPvG854BJ+Ej9vNfV87bDPgKHwFv8T6d8w4DQsBv8p/OfYgBAX8m/9vOmwY04Mfkf+C8YUDAnwXfXWc+NCAEfAt+u85eNKABfxf84TofNSACTvB/zZkHDSjgBP+Y439mANV7O7vOnw5wN/mD/H/M/T8b4En4Ffw65380ICZ/X/Cdc/7PgDP8H+BPOv9rAzR//Nf98yADXvAL8O9y+SgD4v4A94GvdX7UgFr38O/X8XED9K6/6v54E4DqXep+fM4Arftz9+fzBkTf5e6v5w0Ift/B/TVf43vC2/Yt/Yn/z/bAEPDrD85/43uGgX8T/I3//wD+5F4X+B6AafY/48b3DAOn91fBj/Of9M44uK8N/wFvXfM4wN75I/pOfD0OwP0H7gO/jO9bA5ru1/D/H5mPOuAZuFmZjwN4BjRrz8fx/TjAz78H5w/8fXw/fwP/H/4F6Zc/4B68NfEAAAAASUVORK5CYII=", dog: "https://img.icons8.com/pixel-bubble/64/000000/dog.png", hyrax: "https://img.icons8.com/emoji/64/000000/hamster-emoji.png" };
+        document.getElementById('walking-pet').style.backgroundImage = `url('${sprites[mode]}')`;
+        document.getElementById('free-memo').value = localStorage.getItem(STORAGE_KEY + '_memo') || "";
+        document.querySelectorAll('.switch-btn').forEach(btn => btn.classList.toggle('active', btn.id === `mode-${mode}`));
+        updateTrivia(true); render();
+    }
+
+    function updateTrivia(force = false) {
+        const textEl = document.getElementById('trivia-text');
+        const photo = document.getElementById('pet-photo');
+        const list = TRIVIA_DB[currentMode];
+        photo.style.opacity = 0;
+        setTimeout(() => {
+            textEl.innerText = list[Math.floor(Math.random() * list.length)];
+            photo.src = `https://loremflickr.com/300/300/${currentMode}?random=${Math.random()}`;
+            photo.style.opacity = 1;
+        }, 500);
+        if(force) { clearInterval(slideshowTimer); slideshowTimer = setInterval(() => updateTrivia(true), 15000); }
+    }
+
+    function renderTaskList() {
+        const planArea = document.getElementById('plan-list'); planArea.innerHTML = "";
+        const ongoingArea = document.getElementById('ongoing-list'); ongoingArea.innerHTML = "";
+        const now = new Date(); const curMin = now.getHours() * 60 + now.getMinutes();
+
+        todos.forEach((t, i) => {
+            const sMin = t.start ? parseInt(t.start.split(':')[0])*60 + parseInt(t.start.split(':')[1]) : 0;
+            const eMin = t.end ? parseInt(t.end.split(':')[0])*60 + parseInt(t.end.split(':')[1]) : 0;
+            let statusClass = (curMin >= sMin && curMin <= eMin) ? "active-now" : "";
+            
+            // URL抽出とリンク化
+            const urlRegex = /(https?:\/\/[^\s]+)/g;
+            const linkHtml = t.content.match(urlRegex) ? `<a href="${t.content.match(urlRegex)[0]}" target="_blank" class="task-link">🔗</a>` : "";
+            const displayContent = t.content.replace(urlRegex, "");
+
+            const li = document.createElement('li');
+            li.className = `todo-item ${statusClass}`;
+            li.draggable = true;
+            li.dataset.index = i;
+            li.onsubmit = (e) => e.preventDefault();
+            li.ondragstart = (e) => { draggedIdx = i; e.dataTransfer.effectAllowed = 'move'; };
+
+            li.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
+                <div style="flex:1; display:flex; align-items:center;">
+                    <span style="font-size:9px; color:#999; margin-right:5px;">${t.start}-${t.end}</span>
+                    <input type="text" class="task-input-edit" value="${displayContent}" onchange="editTask(${i}, this.value)">
+                    ${linkHtml}
+                </div>
+                <select onchange="updateTodoStatus(${i}, this.value)" style="font-size:9px;">
+                    <option value="未" ${t.status==='未'?'selected':''}>未</option>
+                    <option value="着手中" ${t.status==='着手中'?'selected':''}>着手</option>
+                    <option value="完了" ${t.status==='完了'?'selected':''}>完了</option>
+                </select>
+                <button onclick="deleteTask(${i})" style="border:none; background:none; color:red; font-size:12px; cursor:pointer; margin-left:5px;">×</button>
+            </div>`;
+            planArea.appendChild(li);
+
+            if(t.status === '完了' || (curMin > eMin && t.status !== '完了')) {
+                const resLi = document.createElement('li'); resLi.className = "todo-item";
+                let diffText = "";
+                if(t.status === '完了' && t.actualEnd) {
+                    const actMin = parseInt(t.actualEnd.split(':')[0])*60 + parseInt(t.actualEnd.split(':')[1]);
+                    const diff = eMin - actMin;
+                    diffText = diff > 0 ? `<span style="color:green;">(${diff}分早)</span>` : diff < 0 ? `<span style="color:red;">(${Math.abs(diff)}分遅)</span>` : "(定時)";
+                } else { diffText = `<span style="color:red;">【遅延中】</span>`; }
+                resLi.innerHTML = `<b>${displayContent}</b> ${diffText}`;
+                ongoingArea.appendChild(resLi);
+            }
+        });
+    }
+
+    function handleDrop(e) {
+        e.preventDefault();
+        const dropIdx = Array.from(document.getElementById('plan-list').children).indexOf(e.target.closest('li'));
+        if (draggedIdx !== null && dropIdx !== -1) {
+            const movedItem = todos.splice(draggedIdx, 1)[0];
+            todos.splice(dropIdx, 0, movedItem);
+            draggedIdx = null;
+            renderTaskList();
+            save();
+        }
+    }
+
+    function editTask(i, newVal) {
+        // 元のURLを保持しつつ名前だけ変える簡易処理
+        const urlRegex = /(https?:\/\/[^\s]+)/g;
+        const oldUrl = todos[i].content.match(urlRegex);
+        todos[i].content = newVal + (oldUrl ? " " + oldUrl[0] : "");
+        save();
+        renderTaskList();
+    }
+
+    function deleteTask(i) { if(confirm("削除するちゃむ？")) { todos.splice(i,1); renderTaskList(); save(); } }
+
+    function addTodo() {
+        const input = document.getElementById('todo-input');
+        if(input.value.trim()){
+            todos.push({ content: input.value.trim(), start: document.getElementById('todo-start').value, end: document.getElementById('todo-end').value, status: '未' });
+            input.value = ""; render();
+        }
+    }
+
+    function updateTodoStatus(i, v) { 
+        todos[i].status = v; if(v === '完了') { todos[i].actualEnd = `${String(new Date().getHours()).padStart(2,'0')}:${String(new Date().getMinutes()).padStart(2,'0')}`; spawnConfetti(); } render(); 
+    }
+
+    function generateReport() {
+        let r = `【日報：${new Date().toLocaleDateString()}】\n\n■完了実績\n`;
+        todos.filter(t => t.status === '完了').forEach(t => {
+            const eMin = parseInt(t.end.split(':')[0])*60 + parseInt(t.end.split(':')[1]);
+            const actMin = parseInt(t.actualEnd.split(':')[0])*60 + parseInt(t.actualEnd.split(':')[1]);
+            const d = eMin - actMin;
+            r += `・${t.content.replace(/(https?:\/\/[^\s]+)/g, "")} (${t.start}-${t.end}) -> 完了時刻:${t.actualEnd} [${d > 0 ? d+'分早' : Math.abs(d)+'分遅'}]\n`;
+        });
+        r += `\n■残タスク\n`;
+        todos.filter(t => t.status !== '完了').forEach(t => r += `・${t.content.replace(/(https?:\/\/[^\s]+)/g, "")} (${t.status})\n`);
+        logs.unshift({ task: "📅 本日の日報", range: "詳細閲覧", timestamp: Date.now(), type: 'report', body: r });
+        render();
+    }
+
+    function renderSchedList() {
+        const area = document.getElementById('sched-list'); area.innerHTML = "";
+        scheds.forEach((p, pi) => {
+            const div = document.createElement('div');
+            div.innerHTML = `<div class="sched-parent-item" onclick="toggleSched(${pi})"><span>${p.name}</span> <span>▼</span></div>
+            <div id="sched-child-${pi}" style="display:none; padding:10px; background:rgba(255,255,255,0.5); border-radius:10px; margin-bottom:10px;">
+                <div id="child-items-${pi}">${p.children.map((c, ci) => `
+                    <div style="font-size:11px; margin-bottom:5px; border-bottom:1px dashed #ccc; padding-bottom:3px; display:flex; justify-content:space-between; align-items:center;">
+                        <span>・${c.name} (${c.date || '未設定'})</span>
+                        <button onclick="scheds[${pi}].children.splice(${ci},1);render();" style="font-size:8px; color:red; border:none; background:none; cursor:pointer;">削除</button>
+                    </div>`).join('')}</div>
+                <div style="display:flex; flex-direction:column; gap:5px; margin-top:5px;">
+                    <input type="text" id="new-c-name-${pi}" style="font-size:10px; padding:3px;" placeholder="タスク名">
+                    <div style="display:flex; gap:2px;">
+                        <input type="date" id="new-c-date-${pi}" style="font-size:10px; flex:1;">
+                        <button onclick="addSchedChild(${pi})" style="font-size:10px; cursor:pointer;">追加</button>
+                    </div>
+                </div>
+            </div>`;
+            area.appendChild(div);
+        });
+    }
+
+    function addSchedChild(i) {
+        const name = document.getElementById(`new-c-name-${i}`).value;
+        const date = document.getElementById(`new-c-date-${i}`).value;
+        if(name) { scheds[i].children.push({ name, date }); render(); }
+    }
+
+    function renderCalendar() {
+        const grid = document.getElementById('calendar-grid'); grid.innerHTML = "";
+        const now = new Date();
+        ['月','火','水','木','金','土','日'].forEach(d => grid.innerHTML += `<div class="calendar-header">${d}</div>`);
+        const startDay = new Date(now.getFullYear(), now.getMonth(), 1).getDay();
+        const offset = (startDay === 0) ? 6 : startDay - 1;
+        for(let i=0; i<offset; i++) grid.innerHTML += `<div></div>`;
+        const days = new Date(now.getFullYear(), now.getMonth()+1, 0).getDate();
+        for(let i=1; i<=days; i++) {
+            const dateStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(i).padStart(2,'0')}`;
+            let tasks = "";
+            scheds.forEach(p => p.children.forEach(c => { if(c.date === dateStr) tasks += `<span class="cal-task-dot">${c.name}</span>`; }));
+            grid.innerHTML += `<div class="calendar-day ${i===now.getDate()?'today':''}"><b>${i}</b>${tasks}</div>`;
+        }
+    }
+
+    function toggleSched(i) { const el = document.getElementById(`sched-child-${i}`); el.style.display = el.style.display === 'none' ? 'block' : 'none'; }
+    function addSchedParent() { const n = prompt("プロジェクト名"); if(n) { scheds.push({name:n, children:[]}); render(); } }
+    function renderLogs() { const d = document.getElementById('log-list'); d.innerHTML = ""; logs.forEach(l => { const div = document.createElement('div'); div.style.borderBottom = "1px solid #444"; div.style.padding = "4px 0"; div.style.cursor = l.type === 'report' ? "pointer" : "default"; div.innerHTML = `・${l.task} <span style="color:#94a3b8; font-size:9px;">${l.range}</span>`; if(l.type === 'report') div.onclick = () => alert(l.body); d.appendChild(div); }); }
+    function spawnConfetti() { const p = document.createElement('div'); p.style.position='fixed'; p.style.zIndex='9999'; p.innerText='✨'; p.style.left=Math.random()*100+'vw'; p.style.top='-50px'; p.animate([{top:'-50px'}, {top:'100vh'}], {duration:3000, fill:'forwards'}); document.body.appendChild(p); setTimeout(()=>p.remove(), 3000); }
+    function save() { localStorage.setItem(STORAGE_KEY + '_todos', JSON.stringify(todos)); localStorage.setItem(STORAGE_KEY + '_logs', JSON.stringify(logs)); localStorage.setItem(STORAGE_KEY + '_scheds', JSON.stringify(scheds)); }
+    function saveMemo() { localStorage.setItem(STORAGE_KEY + '_memo', document.getElementById('free-memo').value); }
+    function changeView(v) { currentView = v; render(); }
+    function petSpeak() { const msgs={cat:"計画通りちゃむ？", dog:"天才だワン！", hyrax:"岩、あったかい…"}; const pet = document.getElementById('walking-pet'); const b = document.createElement('div'); b.className='speech-bubble'; b.innerText=msgs[currentMode]; b.style.left=pet.style.left; document.getElementById('pet-walk-area').appendChild(b); setTimeout(()=>b.remove(), 2000); }
+    function startPetWalking() { const pet = document.getElementById('walking-pet'); let x=50, d=1; setInterval(() => { x+=d*10; const max=document.getElementById('pet-walk-area').offsetWidth-35; if(x>max||x<0) d*=-1; pet.style.left=x+'px'; pet.style.transform=d>0?'scaleX(1)':'scaleX(-1)'; }, 1500); }
+    function askGemini() { const i = document.getElementById('ai-input').value; if(!i) return; navigator.clipboard.writeText(i).then(() => window.open("https://gemini.google.com/app", "_blank")); }
+    
+    function render() {
+        document.querySelectorAll('.view-content').forEach(el => el.classList.remove('active'));
+        document.getElementById(`view-${currentView}`).classList.add('active');
+        document.querySelectorAll('.mode-tab-btn').forEach(btn => btn.classList.toggle('active', btn.id === `tab-v-${currentView}`));
+        if(currentView === 'task') renderTaskList();
+        else if(currentView === 'sched') renderSchedList();
+        else if(currentView === 'cal') renderCalendar();
+        renderLogs(); save();
+    }
+    
+    window.onload = () => { setMode(currentMode); startPetWalking(); slideshowTimer = setInterval(() => updateTrivia(true), 15000); setInterval(render, 30000); };
+</script>
+</body>
+</html>
